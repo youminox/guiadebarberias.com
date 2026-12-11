@@ -33,6 +33,29 @@ export function generateStaticParams() {
   }));
 }
 
+const BLOG_CTR_OVERRIDES: Record<string, { title: string; description: string }> = {
+  "mod-cut-y-cortes-britanicos-texturizados": {
+    title: "Mod Cut Hombre (2026): Fotos del Corte Británico y Cómo Pedirlo",
+    description:
+      "Guía visual del Mod Cut (Modcut) para hombre: qué es el corte británico texturizado con patillas y flequillo, a qué tipo de rostro favorece y cómo pedirlo.",
+  },
+  "cuanto-gana-un-barbero-en-peru-comisiones": {
+    title: "¿Cuánto Gana un Barbero en Perú (2026)? Sueldos y Comisiones S/",
+    description:
+      "Tabla real de ingresos de un barbero en Lima y provincias (2026): sueldo mensual en soles (S/), esquema de comisión 40%–60% por corte y propinas.",
+  },
+  "corte-cabello-graduacion-promocion": {
+    title: "12 Cortes de Cabello para Promoción y Graduación Hombre (2026)",
+    description:
+      "Los mejores cortes de cabello para fiesta de promoción escolar y graduación en Perú: taper fade elegante, old money, texturizado con terno y cuándo cortarte.",
+  },
+  "cortes-escolares-clasicos-peru": {
+    title: "Cortes Escolares Hombre en Perú: Clásicos Aprobados y Modernos",
+    description:
+      "Ideas de corte escolar para hombre que cumplen el reglamento de colegios en Perú y se ven bien: clásico con tijera, degradado bajo sutil y peinados.",
+  },
+};
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const article = getBlogArticleBySlug(slug);
@@ -43,17 +66,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const canonicalUrl = `${SITE_URL}/blog/${article.slug}/`;
   const absoluteImageUrl = `${SITE_URL}${article.imageUrl}`;
-  const metaDescription = clampDescription(article.excerpt);
+  const override = BLOG_CTR_OVERRIDES[slug];
+  const effectiveTitle = override?.title ?? article.seoTitle;
+  const metaDescription = clampDescription(override?.description ?? article.excerpt);
 
   return {
     // The root layout template already appends "| SITE_NAME"; skip it when the title would exceed ~65 chars
-    title: fitTitle(article.seoTitle),
+    title: fitTitle(effectiveTitle),
     description: metaDescription,
     alternates: {
       canonical: canonicalUrl,
     },
     openGraph: {
-      title: article.seoTitle,
+      title: effectiveTitle,
       description: metaDescription,
       url: canonicalUrl,
       type: "article",
@@ -72,7 +97,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     },
     twitter: {
       card: "summary_large_image",
-      title: article.seoTitle,
+      title: effectiveTitle,
       description: metaDescription,
       images: [absoluteImageUrl],
     },

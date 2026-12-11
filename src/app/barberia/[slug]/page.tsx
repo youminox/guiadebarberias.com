@@ -40,16 +40,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: `Barbería no encontrada | ${SITE_NAME}` };
   }
 
-  const nameHasDistrict = barberia.name
+  const shortName = barberia.name.split("—")[0].trim();
+  const nameHasDistrict = shortName
     .toLowerCase()
     .includes(barberia.district.toLowerCase());
   const ratingLabel = `${barberia.rating.toFixed(1)} ★`;
-  const fullTitle = `${barberia.name}${nameHasDistrict ? "" : `, ${barberia.district}`}: Reseñas (${ratingLabel}) y Precios`;
-  // Long branch names: fall back to a compact title so Google doesn't truncate it
-  const title = fullTitle.length <= 65 ? fullTitle : `${barberia.name} (${ratingLabel})`;
+  const titleCandidates = [
+    `${shortName}${nameHasDistrict ? "" : ` (${barberia.district})`}: Opiniones ${ratingLabel} y Precios`,
+    `${shortName}: Opiniones (${ratingLabel}), Precios y Horarios`,
+    `${shortName} (${ratingLabel})`,
+    `${barberia.name} (${ratingLabel})`,
+  ];
+  const title = titleCandidates.find((t) => t.length <= 64) ?? titleCandidates[3];
   const canonicalUrl = `${SITE_URL}${getBarberiaUrl(barberia)}`;
   const absoluteImageUrl = `${SITE_URL}${barberia.imageUrl}`;
-  const metaDescription = clampDescription(barberia.excerpt);
+  const reviewCountText =
+    barberia.reviewCount > 0 ? ` (${barberia.reviewCount} opiniones verificadas)` : "";
+  const metaDescription = clampDescription(
+    `★ ${barberia.rating.toFixed(1)}/5${reviewCountText} · Precios de corte y barba, dirección, teléfono y horarios de ${barberia.name} en ${barberia.district}, ${barberia.city}.`
+  );
 
   return {
     // Layout template appends "| SITE_NAME"; drop it if the full title would exceed ~65 chars

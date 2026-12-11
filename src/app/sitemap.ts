@@ -10,7 +10,7 @@ import { getAllHerramientasArticles } from "@/data/herramientas";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   // Fixed content date (update when directory data changes) instead of build time, so <lastmod> stays trustworthy
-  const now = new Date("2026-11-14T00:00:00-05:00");
+  const now = new Date("2026-12-11T00:00:00-05:00");
   const herramientasNow = new Date("2026-11-22T00:00:00-05:00");
   const barberias = getAllBarberias();
   const cities = getAllCities();

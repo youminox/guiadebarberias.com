@@ -169,7 +169,7 @@ export default function Footer() {
                   href="/nosotros/"
                   className="hover:text-white transition-colors"
                 >
-                  Quiénes Somos y Metodología del Ranking
+                  Sobre Nosotros y Metodología del Ranking
                 </Link>
               </li>
               <li>

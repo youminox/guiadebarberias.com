@@ -23,6 +23,12 @@ export default function AdBanner({
   className = "",
 }: AdBannerProps) {
   const pushed = useRef(false);
+  const resolvedSlot =
+    slot && slot !== "auto"
+      ? slot
+      : layout === "in-article"
+      ? "5970091293"
+      : "5366266691";
 
   useEffect(() => {
     if (pushed.current) return;
@@ -45,7 +51,7 @@ export default function AdBanner({
         className="adsbygoogle"
         style={{ display: "block" }}
         data-ad-client={ADSENSE_CLIENT}
-        {...(slot !== "auto" ? { "data-ad-slot": slot } : {})}
+        data-ad-slot={resolvedSlot}
         data-ad-format={format}
         {...(layout ? { "data-ad-layout": layout } : {})}
         data-full-width-responsive="true"
