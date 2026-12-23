@@ -1,9 +1,11 @@
 import Link from "next/link";
 import {
   getAllCities,
-   getTopNationalBarberias,
+  getTopNationalBarberias,
   SITE_NAME,
   YOU_MINOX_URL,
+  LEGAL_OWNER,
+  LEGAL_EMAIL,
   COMPANY_NAME,
   COMPANY_RUC,
   COMPANY_EMAIL,
@@ -46,15 +48,15 @@ export default function Footer() {
               .
             </p>
             <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3.5 text-xs text-slate-400 space-y-1">
-              <p className="font-extrabold text-white">{COMPANY_NAME}</p>
-              <p>RUC: {COMPANY_RUC}</p>
+              <p className="font-extrabold text-white">{LEGAL_OWNER}</p>
+              <p>{COMPANY_NAME} · RUC: {COMPANY_RUC}</p>
               <p>
                 Contacto:{" "}
                 <a
-                  href={`mailto:${COMPANY_EMAIL}`}
+                  href={`mailto:${LEGAL_EMAIL}`}
                   className="text-emerald-400 hover:underline"
                 >
-                  {COMPANY_EMAIL}
+                  {LEGAL_EMAIL}
                 </a>
               </p>
             </div>
@@ -166,6 +168,14 @@ export default function Footer() {
               </li>
               <li className="pt-2 border-t border-slate-800">
                 <Link
+                  href="/carlos-eden-lingan-borja/"
+                  className="hover:text-emerald-400 transition-colors font-semibold text-slate-200"
+                >
+                  Titular y Dirección Editorial
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/nosotros/"
                   className="hover:text-white transition-colors"
                 >
@@ -208,21 +218,15 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 border-t border-slate-800/80 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+        <div className="mt-12 border-t border-slate-800/80 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
           <p>
-            © {new Date().getFullYear()} {SITE_NAME} — Propiedad de{" "}
-            <strong className="text-slate-300">
-              {COMPANY_NAME} (RUC: {COMPANY_RUC})
-            </strong>
-            . Creada por{" "}
-            <a
-              href={YOU_MINOX_URL}
-              target="_blank"
-              rel="noopener noreferrer"
+            © {new Date().getFullYear()} {SITE_NAME}. Esta web es Propiedad de{" "}
+            <Link
+              href="/carlos-eden-lingan-borja/"
               className="text-emerald-400 font-bold hover:underline"
             >
-              You Minox (youminox.com)
-            </a>
+              CARLOS EDEN LINGAN BORJA
+            </Link>
             .
           </p>
           <div className="flex items-center gap-4">

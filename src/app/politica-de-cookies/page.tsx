@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import {
   SITE_NAME,
   SITE_URL,
+  LEGAL_OWNER,
   COMPANY_NAME,
   COMPANY_RUC,
   COMPANY_EMAIL,
@@ -33,14 +35,18 @@ export default function PoliticaCookiesPage() {
             Política de Cookies
           </h1>
           <p className="mt-2 text-xs font-semibold text-slate-400">
-            Titular Legal: {COMPANY_NAME} · RUC: {COMPANY_RUC} · Contacto:{" "}
+            Titular Legal: {LEGAL_OWNER} · {COMPANY_NAME} (RUC: {COMPANY_RUC}) · Contacto:{" "}
             {COMPANY_EMAIL}
           </p>
 
           <div className="article-content mt-8 max-w-none">
             <p>
               En <strong>{SITE_NAME}</strong> (<code>https://guiadebarberias.com</code>),
-              sitio web de propiedad de <strong>{COMPANY_NAME}</strong> (RUC N.°{" "}
+              sitio web de propiedad de{" "}
+              <Link href="/carlos-eden-lingan-borja/">
+                <strong>{LEGAL_OWNER}</strong>
+              </Link>{" "}
+              en respaldo conjunto con <strong>{COMPANY_NAME}</strong> (RUC N.°{" "}
               <strong>{COMPANY_RUC}</strong>, domicilio en {COMPANY_ADDRESS}),
               utilizamos cookies propias y de terceros para garantizar el
               correcto funcionamiento del portal, analizar el tráfico de

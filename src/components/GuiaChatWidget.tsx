@@ -402,6 +402,30 @@ export default function GuiaChatWidget() {
                       </div>
 
                       {msg.barberias && msg.barberias.length > 0 && (
+                        <div className="space-y-2">
+                          {msg.barberias.map((b) => (
+                            <div
+                              key={b.slug}
+                              className="rounded-2xl bg-white border border-slate-200 p-3 shadow-xs"
+                            >
+                              <div className="flex items-start gap-2.5">
+                                {b.imageUrl && (
+                                  <img
+                                    src={b.imageUrl}
+                                    alt={b.name}
+                                    className="h-12 w-12 rounded-xl object-cover shrink-0 border border-slate-100"
+                                  />
+                                )}
+                                <div className="min-w-0 flex-1">
+                                  <p className="font-extrabold text-xs text-slate-900 truncate">
+                                    {b.name}
+                                  </p>
+                                  <p className="text-[11px] text-slate-500 truncate">
+                                    {b.district}, {b.city}
+                                    {b.distanceKm != null
+                                      ? ` · ${b.distanceKm.toFixed(1)} km`
+                                      : ""}
+                                  </p>
                                   <span
                                     className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
                                       b.openStatus.status === "open"

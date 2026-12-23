@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import {
   SITE_NAME,
   SITE_URL,
+  LEGAL_OWNER,
   COMPANY_NAME,
   COMPANY_RUC,
   COMPANY_EMAIL,
@@ -32,7 +34,7 @@ export default function AvisoLegalPage() {
             Aviso Legal y Términos de Uso
           </h1>
           <p className="mt-2 text-xs font-semibold text-slate-400">
-            Información Legal Obligatoria · {COMPANY_NAME} (RUC: {COMPANY_RUC})
+            Información Legal Obligatoria · {LEGAL_OWNER} · {COMPANY_NAME} (RUC: {COMPANY_RUC})
           </p>
 
           <div className="article-content mt-8 max-w-none">
@@ -41,11 +43,20 @@ export default function AvisoLegalPage() {
               En cumplimiento con la normativa peruana vigente sobre comercio
               electrónico, protección al consumidor y transparencia digital, se
               informa que el portal web <strong>{SITE_NAME}</strong> (
-              <code>https://guiadebarberias.com</code>) es de titularidad de:
+              <code>https://guiadebarberias.com</code>) es de propiedad y
+              dirección editorial de{" "}
+              <Link href="/carlos-eden-lingan-borja/">
+                <strong>{LEGAL_OWNER}</strong>
+              </Link>{" "}
+              (Charlie Lingan), operado en coordinación con la sociedad:
             </p>
             <ul>
               <li>
-                <strong>Titular / Razón Social:</strong> {COMPANY_NAME}
+                <strong>Propietario y Director Editorial:</strong>{" "}
+                <Link href="/carlos-eden-lingan-borja/">{LEGAL_OWNER}</Link>
+              </li>
+              <li>
+                <strong>Razón Social Asociada:</strong> {COMPANY_NAME}
               </li>
               <li>
                 <strong>Número de RUC:</strong> {COMPANY_RUC}

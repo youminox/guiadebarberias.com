@@ -195,6 +195,7 @@ export default function AmazonAffiliateBox({
             </ul>
           </div>
 
+          <div className="md:w-64 shrink-0 space-y-2.5 text-center">
             <a
               href={url}
               target="_blank"
@@ -289,6 +290,7 @@ export default function AmazonAffiliateBox({
                   </ul>
                 </div>
 
+                <div className="mt-4 pt-3">
                   <a
                     href={url}
                     target="_blank"
@@ -327,6 +329,19 @@ export default function AmazonAffiliateBox({
           <StoreToggle region={region} setRegion={setRegion} />
         </div>
 
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <CategoryIcon type={primaryProduct.categoryType} />
+            <div>
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">
+                {primaryProduct.brand}
+              </span>
+              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">
+                {primaryProduct.title}
+              </h3>
+              <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                {primaryProduct.subtitle}
+              </p>
             </div>
           </div>
 
@@ -375,6 +390,20 @@ export default function AmazonAffiliateBox({
           </div>
         </div>
 
+        <div className="space-y-3">
+          {products.map((prod) => {
+            const url = buildAmazonUrl(prod, region);
+            return (
+              <div
+                key={prod.id}
+                className="rounded-xl bg-white p-3.5 border border-slate-200 shadow-2xs"
+              >
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">
+                  {prod.brand}
+                </span>
+                <h3 className="text-xs font-extrabold text-slate-900 leading-snug">
+                  {prod.title}
+                </h3>
                 <a
                   href={url}
                   target="_blank"
@@ -470,7 +499,7 @@ export default function AmazonAffiliateBox({
                 </ul>
               </div>
 
-
+              <div className="mt-4 pt-3 border-t border-slate-200/80">
                 <a
                   href={url}
                   target="_blank"

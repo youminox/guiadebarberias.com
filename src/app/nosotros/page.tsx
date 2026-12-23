@@ -7,6 +7,7 @@ import YouMinoxSpotlight from "@/components/YouMinoxSpotlight";
 import {
   SITE_NAME,
   SITE_URL,
+  LEGAL_OWNER,
   COMPANY_NAME,
   COMPANY_RUC,
   COMPANY_EMAIL,
@@ -90,7 +91,12 @@ export default function NosotrosPage() {
 
             <h2>Respaldo Corporativo y Farmacéutico</h2>
             <p>
-              Detrás de <strong>{SITE_NAME}</strong> se encuentra{" "}
+              La propiedad y dirección editorial de <strong>{SITE_NAME}</strong>{" "}
+              corresponde a{" "}
+              <Link href="/carlos-eden-lingan-borja/">
+                <strong>{LEGAL_OWNER}</strong>
+              </Link>{" "}
+              (Charlie Lingan), respaldado por{" "}
               <strong>{COMPANY_NAME}</strong> (RUC: {COMPANY_RUC}), con
               domicilio en {COMPANY_ADDRESS}, droguería autorizada por DIGEMID
               mediante {COMPANY_DIGEMID}.

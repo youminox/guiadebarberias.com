@@ -10,9 +10,11 @@ export const SITE_DESCRIPTION =
 export const ADSENSE_CLIENT = "ca-pub-1070738569472471";
 export const GA_ID = "G-WR272JSC0X";
 
+export const LEGAL_OWNER = "CARLOS EDEN LINGAN BORJA";
+export const LEGAL_EMAIL = "info@charlielingan.com";
 export const COMPANY_NAME = "MINOXIDIL PERU SAC";
 export const COMPANY_RUC = "20610220143";
-export const COMPANY_EMAIL = "info@youminox.com";
+export const COMPANY_EMAIL = "info@charlielingan.com";
 export const COMPANY_ADDRESS =
   "Calle Los Antares 320, Oficina 602, Torre B, Urbanización La Arbolada, Distrito de Santiago de Surco, Lima, Perú";
 export const COMPANY_DIGEMID =

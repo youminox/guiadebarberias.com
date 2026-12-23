@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import {
   SITE_NAME,
   SITE_URL,
+  LEGAL_OWNER,
   COMPANY_NAME,
   COMPANY_RUC,
   COMPANY_EMAIL,
@@ -47,6 +49,15 @@ export default function ContactoPage() {
                   🏢 Datos Societarios del Titular
                 </h2>
                 <ul className="space-y-2 text-sm text-slate-700">
+                  <li>
+                    <strong>Propietario Legal:</strong>{" "}
+                    <Link
+                      href="/carlos-eden-lingan-borja/"
+                      className="text-primary font-semibold hover:underline"
+                    >
+                      {LEGAL_OWNER}
+                    </Link>
+                  </li>
                   <li>
                     <strong>Razón Social:</strong> {COMPANY_NAME}
                   </li>

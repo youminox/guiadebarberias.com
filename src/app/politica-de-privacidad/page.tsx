@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import {
   SITE_NAME,
   SITE_URL,
+  LEGAL_OWNER,
   COMPANY_NAME,
   COMPANY_RUC,
   COMPANY_EMAIL,
@@ -34,15 +36,18 @@ export default function PoliticaPrivacidadPage() {
             Política de Privacidad y Protección de Datos Personales
           </h1>
           <p className="mt-2 text-xs font-semibold text-slate-400">
-            Última actualización: Noviembre 2026 · Titular: {COMPANY_NAME} (RUC:{" "}
+            Última actualización: Noviembre 2026 · Titular: {LEGAL_OWNER} · {COMPANY_NAME} (RUC:{" "}
             {COMPANY_RUC})
           </p>
 
           <div className="article-content mt-8 max-w-none">
             <p>
               El presente sitio web, <strong>{SITE_NAME}</strong> (
-              <code>https://guiadebarberias.com</code>), es propiedad y está
-              operado oficialmente por <strong>{COMPANY_NAME}</strong>,
+              <code>https://guiadebarberias.com</code>), es propiedad de{" "}
+              <Link href="/carlos-eden-lingan-borja/">
+                <strong>{LEGAL_OWNER}</strong>
+              </Link>{" "}
+              y cuenta con el respaldo societario de <strong>{COMPANY_NAME}</strong>,
               identificada con <strong>RUC N.° {COMPANY_RUC}</strong>, con
               domicilio fiscal en {COMPANY_ADDRESS}, y correo electrónico oficial
               de contacto{" "}
@@ -60,6 +65,10 @@ export default function PoliticaPrivacidadPage() {
 
             <h2>1. Identificación del Titular y Responsable del Tratamiento</h2>
             <ul>
+              <li>
+                <strong>Propietario y Responsable Editorial:</strong>{" "}
+                <Link href="/carlos-eden-lingan-borja/">{LEGAL_OWNER}</Link>
+              </li>
               <li>
                 <strong>Razón Social:</strong> {COMPANY_NAME}
               </li>
