@@ -15,6 +15,7 @@ import {
   COMPANY_EMAIL,
   COMPANY_ADDRESS,
 } from "@/lib/barberias";
+import AmazonClickTracker from "./AmazonClickTracker";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -152,6 +153,7 @@ export default function RootLayout({
       <body className="min-h-screen flex flex-col bg-white text-slate-900 antialiased">
         {children}
         <ChatWidgetLoader />
+              <AmazonClickTracker />
       </body>
     </html>
   );
