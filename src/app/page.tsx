@@ -8,6 +8,8 @@ import YouMinoxSpotlight from "@/components/YouMinoxSpotlight";
 import GoogleStars from "@/components/GoogleStars";
 import AdBanner from "@/components/AdBanner";
 import NearMeTriggerButton from "@/components/NearMeTriggerButton";
+import AmazonAffiliateBox from "@/components/AmazonAffiliateBox";
+import { BARBER_CATALOG } from "@/lib/amazon";
 import {
   getAllBarberias,
   getTopNationalBarberias,
@@ -368,6 +370,30 @@ export default function HomePage() {
 
         {/* ================= INTERACTIVE BEARD & CUT ADVISOR ================= */}
         <BeardStyleAdvisor />
+
+        {/* ================= TOP HERRAMIENTAS DE BARBERÍA EN AMAZON ================= */}
+        <section className="py-6 px-4 bg-slate-50 border-y border-slate-200">
+          <div className="mx-auto max-w-7xl">
+            <AmazonAffiliateBox
+              variant="showcase"
+              sectionTitle="Top 3 Herramientas Profesionales de Barbería en Amazon"
+              sectionSubtitle="Las máquinas favoritas de los barberos para degradados limpios, contornos 360° y apurado al 0.0 mm con garantía oficial."
+              products={[
+                BARBER_CATALOG.WAHL_MAGIC_CLIP,
+                BARBER_CATALOG.BABYLISS_SKELETONFX,
+                BARBER_CATALOG.ANDIS_PROFOIL_TS2,
+              ]}
+            />
+            <div className="pb-6 -mt-4 text-center">
+              <Link
+                href="/herramientas/"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-xs font-extrabold text-slate-800 hover:border-primary hover:text-primary transition shadow-2xs"
+              >
+                <span>🔧 Explorar las 105 reseñas y comparativas de máquinas de barbería →</span>
+              </Link>
+            </div>
+          </div>
+        </section>
 
         {/* ================= RANKING POR CIUDADES DEL PERÚ ================= */}
         <section className="py-16 px-4 bg-white">

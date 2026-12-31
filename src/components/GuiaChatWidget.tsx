@@ -1,6 +1,10 @@
 "use client";
 
 import { useState, useEffect, useRef, type FormEvent } from "react";
+import {
+  type AmazonStoreRegion,
+  detectUserAmazonRegion,
+} from "@/lib/amazon";
 
 const CHAT_ENDPOINT = "https://ehwjvuhbimqakvzqbvvg.supabase.co/functions/v1/guiadebarberias-chat";
 
@@ -34,11 +38,32 @@ export interface ChatBarberiaCard {
   distanceKm: number | null;
 }
 
+export interface ChatAmazonProduct {
+  id: string;
+  badge?: string | null;
+  brand?: string | null;
+  title: string;
+  subtitle?: string | null;
+  asinES?: string | null;
+  asinUS?: string | null;
+  urlES: string;
+  urlUS: string;
+  imageUrl?: string | null;
+  priceDisplay?: string | null;
+  listPriceDisplay?: string | null;
+  savingsPercentage?: number | null;
+  inStock?: boolean | null;
+  isOutOfStock?: boolean | null;
+  live?: boolean;
+  fetchedAt?: string | null;
+}
+
 interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
   barberias?: ChatBarberiaCard[];
+  recommendedProducts?: ChatAmazonProduct[];
   suggestedOptions?: string[];
   createdAt: string;
 }
@@ -62,6 +87,94 @@ function toRelativeIfInternal(url: string): { href: string; external: boolean } 
   return { href: url, external: true };
 }
 
+function ChatProductCard({
+  product,
+  region,
+  onTrackClick,
+}: {
+  product: ChatAmazonProduct;
+  region: AmazonStoreRegion;
+  onTrackClick: (url: string) => void;
+}) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const targetUrl = region === "ES" ? product.urlES : product.urlUS;
+  const storeName = region === "ES" ? "Amazon.es" : "Amazon.com";
+  const showEsLivePrice =
+    region === "ES" && Boolean(product.priceDisplay) && !product.isOutOfStock;
+
+  return (
+    <div className="rounded-2xl bg-gradient-to-br from-amber-50/80 via-white to-white border border-amber-300/80 p-3 shadow-xs">
+      <div className="flex items-start gap-2.5">
+        {product.imageUrl && !imgFailed ? (
+          <div className="h-14 w-14 shrink-0 rounded-xl bg-white border border-slate-200/80 p-1 flex items-center justify-center overflow-hidden">
+            <img
+              src={product.imageUrl}
+              alt={product.title}
+              loading="lazy"
+              onError={() => setImgFailed(true)}
+              className="h-full w-full object-contain"
+            />
+          </div>
+        ) : (
+          <div className="h-11 w-11 shrink-0 rounded-xl bg-amber-100 text-amber-800 border border-amber-300/70 flex items-center justify-center text-base">
+            ✂️
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
+          {product.badge && (
+            <span className="inline-block rounded-full bg-amber-400/25 border border-amber-400/50 px-2 py-0.5 text-[10px] font-extrabold text-amber-950 mb-0.5">
+              {product.badge}
+            </span>
+          )}
+          <p className="font-extrabold text-xs text-slate-900 leading-snug line-clamp-2">
+            {product.title}
+          </p>
+          {region === "ES" && product.isOutOfStock ? (
+            <span className="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+              ⚠️ Temporalmente sin stock
+            </span>
+          ) : showEsLivePrice ? (
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              <span className="text-xs font-black text-slate-950">
+                {product.priceDisplay}
+              </span>
+              {product.listPriceDisplay &&
+                product.listPriceDisplay !== product.priceDisplay && (
+                  <span className="text-[10px] text-slate-400 line-through">
+                    {product.listPriceDisplay}
+                  </span>
+                )}
+              {typeof product.savingsPercentage === "number" &&
+                product.savingsPercentage > 0 && (
+                  <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                    -{product.savingsPercentage}%
+                  </span>
+                )}
+              {product.inStock && (
+                <span className="text-[10px] font-bold text-emerald-700">
+                  ✓ En stock
+                </span>
+              )}
+            </div>
+          ) : null}
+        </div>
+      </div>
+      <div className="mt-2.5">
+        <a
+          href={targetUrl}
+          target="_blank"
+          rel="nofollow sponsored noopener noreferrer"
+          onClick={() => onTrackClick(targetUrl)}
+          className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-extrabold text-[11px] py-2 transition"
+        >
+          <span>Ver oferta en {storeName}</span>
+          <span>↗</span>
+        </a>
+      </div>
+    </div>
+  );
+}
+
 export default function GuiaChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [isEnabled, setIsEnabled] = useState(true);
@@ -75,10 +188,12 @@ export default function GuiaChatWidget() {
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationNote, setLocationNote] = useState("");
+  const [amazonRegion, setAmazonRegion] = useState<AmazonStoreRegion>("US");
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    setAmazonRegion(detectUserAmazonRegion());
     try {
       let vid = localStorage.getItem(STORAGE_VISITOR_KEY);
       if (!vid) {
@@ -212,6 +327,9 @@ export default function GuiaChatWidget() {
         role: "assistant",
         content: data.reply || "¿En qué ciudad o distrito buscas barbería?",
         barberias: Array.isArray(data.barberias) ? data.barberias : [],
+        recommendedProducts: Array.isArray(data.recommended_products)
+          ? data.recommended_products
+          : [],
         suggestedOptions: Array.isArray(data.suggested_options) ? data.suggested_options : [],
         createdAt: new Date().toISOString(),
       };
@@ -487,6 +605,30 @@ export default function GuiaChatWidget() {
                           ))}
                           <p className="text-[10px] text-slate-400 px-1">
                             Precios y horarios referenciales del directorio. Confírmalos con el local antes de ir.
+                          </p>
+                        </div>
+                      )}
+
+                      {msg.recommendedProducts && msg.recommendedProducts.length > 0 && (
+                        <div className="space-y-2">
+                          {msg.recommendedProducts.map((prod) => (
+                            <ChatProductCard
+                              key={prod.id}
+                              product={prod}
+                              region={amazonRegion}
+                              onTrackClick={(url) =>
+                                trackClick("link", url, {
+                                  slug: prod.id,
+                                  name: prod.title,
+                                })
+                              }
+                            />
+                          ))}
+                          <p className="text-[10px] text-slate-400 px-1">
+                            * Enlace de afiliado de Amazon.{" "}
+                            {amazonRegion === "ES"
+                              ? "Precio y disponibilidad sujetos a cambios en Amazon.es."
+                              : "Ver precio actual en Amazon.com."}
                           </p>
                         </div>
                       )}

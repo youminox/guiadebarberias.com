@@ -15,6 +15,9 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
 const SITE = "https://guiadebarberias.com";
+const AMAZON_TAG_ES = "guiadebarberias.com-21";
+const AMAZON_TAG_US = "guiadebarberias-20";
+const AMAZON_PRODUCTS_TIMEOUT_MS = 2200;
 const ALLOWED_ORIGINS = [
   "https://guiadebarberias.com",
   "https://www.guiadebarberias.com",
@@ -385,6 +388,348 @@ const GUIDES = [
   .join("\n");
 
 // ---------------------------------------------------------------------------------------------
+// Curated Barber Tools Catalog + Amazon Creators API (ES) Live Enrichment
+// ---------------------------------------------------------------------------------------------
+interface CuratedBarberTool {
+  id: string;
+  badge: string;
+  brand: string;
+  title: string;
+  subtitle: string;
+  asinUS?: string;
+  asinES?: string;
+  queryES: string;
+  queryUS: string;
+  cacheMatchTerms: string[];
+  intentKeywords: string[];
+}
+
+interface RecommendedProduct {
+  id: string;
+  badge: string;
+  brand: string;
+  title: string;
+  subtitle: string;
+  asinES: string | null;
+  asinUS: string | null;
+  urlES: string;
+  urlUS: string;
+  imageUrl: string | null;
+  priceDisplay: string | null;
+  listPriceDisplay: string | null;
+  savingsPercentage: number | null;
+  inStock: boolean | null;
+  isOutOfStock: boolean | null;
+  live: boolean;
+  fetchedAt: string | null;
+}
+
+const BARBER_TOOL_CATALOG: CuratedBarberTool[] = [
+  {
+    id: "wahl-magic-clip",
+    badge: "🏆 #1 Para Fades",
+    brand: "Wahl Professional",
+    title: "Wahl 5 Star Cordless Magic Clip — Máquina Cortapelos Inalámbrica",
+    subtitle: "Cuchilla Stagger-Tooth con tecnología Crunch, 5.500 RPM y 100 min de batería.",
+    asinUS: "B00UK8WFQO",
+    queryES: "Wahl Professional 5 Star Cordless Magic Clip cortapelos",
+    queryUS: "Wahl Professional 5 Star Cordless Magic Clip 8148",
+    cacheMatchTerms: ["wahl", "magic clip"],
+    intentKeywords: ["wahl", "magic clip", "clipper", "cortapelo", "cortapelos", "maquina", "fade", "degradado"],
+  },
+  {
+    id: "babyliss-goldfx-clipper",
+    badge: "✨ Motor Brushless Ferrari",
+    brand: "BaBylissPRO",
+    title: "BaBylissPRO Barberology GoldFX Clipper (FX870)",
+    subtitle: "Motor digital sin escobillas de 6.300 RPM, cuerpo metálico y palanca de 5 clics.",
+    asinUS: "B07T2L4V3V",
+    queryES: "BaBylissPRO GoldFX FX870E cortapelos profesional",
+    queryUS: "BaBylissPRO Barberology GoldFX Clipper FX870G",
+    cacheMatchTerms: ["babyliss", "goldfx"],
+    intentKeywords: ["babyliss", "babylisspro", "goldfx", "fx870", "clipper", "cortapelo", "cortapelos", "maquina", "fade"],
+  },
+  {
+    id: "babyliss-goldfx-trimmer",
+    badge: "👑 #1 Contornos 360°",
+    brand: "BaBylissPRO",
+    title: "BaBylissPRO GoldFX Skeleton Trimmer (FX787)",
+    subtitle: "Patillera esqueleto con cuchilla en T expuesta 360° y motor Brushless de 7.200 RPM.",
+    asinUS: "B07T2L4V3W",
+    queryES: "BaBylissPRO SkeletonFX GoldFX patillera profesional",
+    queryUS: "BaBylissPRO GoldFX Outlining Trimmer FX787G",
+    cacheMatchTerms: ["babyliss", "skeleton"],
+    intentKeywords: ["trimmer", "patillera", "skeleton", "contorno", "cerquillo", "lineup", "babyliss", "babylisspro", "goldfx"],
+  },
+  {
+    id: "andis-profoil-shaver",
+    badge: "🥇 #1 Shaver Hipoalergénica",
+    brand: "Andis",
+    title: "Andis ProFoil Lithium Plus TS-2 — Foil Shaver de Titanio",
+    subtitle: "Doble lámina escalonada de titanio dorado para terminar el Skin Fade al 0.0 mm sin irritación.",
+    asinUS: "B074F13H6P",
+    queryES: "Andis ProFoil Lithium Plus TS-2 afeitadora barberia",
+    queryUS: "Andis ProFoil Lithium Plus Titanium Foil Shaver TS-2 17200",
+    cacheMatchTerms: ["andis", "profoil"],
+    intentKeywords: ["shaver", "afeitadora", "profoil", "andis", "lamina", "skin fade", "rasurado", "cero"],
+  },
+  {
+    id: "wahl-finale-shaver",
+    badge: "⚡ Acabado al 0.0 mm",
+    brand: "Wahl Professional",
+    title: "Wahl 5 Star Finale Finishing Tool — Shaver Profesional",
+    subtitle: "Lámina de oro hipoalergénica ultralimpia para eliminar líneas de degradado y apurar cuello.",
+    queryES: "Wahl 5 Star Finale Shaver afeitadora barberia",
+    queryUS: "Wahl Professional 5 Star Finale Finishing Tool Shaver",
+    cacheMatchTerms: ["wahl", "finale"],
+    intentKeywords: ["finale", "wahl", "shaver", "afeitadora", "acabado", "skin fade"],
+  },
+  {
+    id: "tijeras-barbero-japonesas",
+    badge: "✂️ Acero Japonés Filo Convexo",
+    brand: "Tijeras Barbería Pro",
+    title: "Tijeras Profesionales de Barbería 6.5\" Acero Japonés Offset",
+    subtitle: "Acero japonés templado de alta dureza, mango ergonómico Offset y corte limpio en seco o mojado.",
+    queryES: "tijeras barberia profesional acero japones 6.5 pulgadas",
+    queryUS: "Japanese Steel Professional Barber Hair Cutting Shears 6.5 inch Offset",
+    cacheMatchTerms: ["tijeras", "barberia"],
+    intentKeywords: ["tijera", "tijeras", "entresacar", "pulir", "acero japones", "shears"],
+  },
+  {
+    id: "parker-srx-shavette",
+    badge: "💈 Portanavajas 100% Acero",
+    brand: "Parker Safety Razor",
+    title: "Parker SRX Heavy Duty — Navaja Barbero Shavette Acero Inox",
+    subtitle: "Cuerpo íntegro en acero inoxidable con bloqueo Clip-to-Close para perfilar barba y patillas.",
+    asinUS: "B01D82X7M6",
+    queryES: "Parker SRX navaja barbero shavette acero inoxidable",
+    queryUS: "Parker SRX Heavy Duty Stainless Steel Straight Edge Barber Razor",
+    cacheMatchTerms: ["parker", "shavette"],
+    intentKeywords: ["navaja", "shavette", "portanavaja", "cuchilla", "cuchillas", "afeitado clasico", "perfilar"],
+  },
+  {
+    id: "kit-cuidado-barba",
+    badge: "🧔 Cuidado Completo de Barba",
+    brand: "Beard Care Pro",
+    title: "Kit Profesional de Cuidado de Barba (Aceite, Bálsamo y Cepillo de Jabalí)",
+    subtitle: "Hidrata, suaviza y moldea la barba evitando picazón y descamación entre visitas al barbero.",
+    queryES: "kit cuidado barba hombre aceite balsamo cepillo jabali",
+    queryUS: "men beard grooming care kit oil balm boar bristle brush",
+    cacheMatchTerms: ["kit", "barba"],
+    intentKeywords: ["cuidado de barba", "kit de barba", "aceite de barba", "balsamo", "cepillo de barba", "hidratar barba", "productos para barba"],
+  },
+  {
+    id: "andis-cool-care-plus",
+    badge: "❄️ Spray 5 en 1 para Cuchillas",
+    brand: "Andis",
+    title: "Andis Cool Care Plus 5-in-1 — Spray Enfriador y Desinfectante",
+    subtitle: "Enfría, desinfecta, lubrica, limpia y protege contra óxido tus cuchillas en 10 segundos.",
+    asinUS: "B000LNB8HK",
+    queryES: "Andis Cool Care Plus spray 5 en 1 cuchillas barberia",
+    queryUS: "Andis Cool Care Plus Clipper Blade Spray 15.5 oz",
+    cacheMatchTerms: ["andis", "cool care"],
+    intentKeywords: ["spray", "cool care", "cuchilla", "cuchillas", "lubricante", "aceite maquina", "desinfectante", "mantenimiento"],
+  },
+  {
+    id: "capa-barbero-profesional",
+    badge: "🧥 Estación Profesional",
+    brand: "Barber Station Pro",
+    title: "Capa Profesional de Barbería Impermeable y Antiestática",
+    subtitle: "Tejido ligero repelente al cabello con ajuste elástico de cuello para cortes limpios y cómodos.",
+    queryES: "capa barbero profesional impermeable peluqueria",
+    queryUS: "professional waterproof barber cape salon hair cutting",
+    cacheMatchTerms: ["capa", "barbero"],
+    intentKeywords: ["capa", "capas", "bata", "delantal", "cuello", "accesorios barberia"],
+  },
+];
+
+const TOOL_INTENT_RE =
+  /\b(maquinas?|cortapelos?|clippers?|trimmers?|shavers?|patilleras?|afeitadoras?|tijeras?|cuchillas?|navajas?|shavettes?|capas? de barber|cuidado de barba|kit de barba|aceite de barba|balsamo|wahl|babyliss|babylisspro|andis|jrl|amazon|herramientas? de barber|equipamiento|comprar.*(maquina|clipper|trimmer|shaver|tijera|navaja|barba))\b/i;
+
+function buildToolUrlES(tool: CuratedBarberTool): string {
+  if (tool.asinES) {
+    return `https://www.amazon.es/dp/${tool.asinES}?tag=${encodeURIComponent(AMAZON_TAG_ES)}`;
+  }
+  return `https://www.amazon.es/s?k=${encodeURIComponent(tool.queryES)}&tag=${encodeURIComponent(AMAZON_TAG_ES)}`;
+}
+
+function buildToolUrlUS(tool: CuratedBarberTool): string {
+  if (tool.asinUS) {
+    return `https://www.amazon.com/dp/${tool.asinUS}?tag=${encodeURIComponent(AMAZON_TAG_US)}`;
+  }
+  return `https://www.amazon.com/s?k=${encodeURIComponent(tool.queryUS)}&tag=${encodeURIComponent(AMAZON_TAG_US)}`;
+}
+
+function hasToolShoppingIntent(text: string): boolean {
+  return TOOL_INTENT_RE.test(norm(text));
+}
+
+function selectCuratedTools(
+  modelIds: string[],
+  amazonQuery: string,
+  userMessage: string
+): CuratedBarberTool[] {
+  const picked: CuratedBarberTool[] = [];
+  const seen = new Set<string>();
+
+  for (const id of modelIds) {
+    const found = BARBER_TOOL_CATALOG.find((t) => t.id === id);
+    if (found && !seen.has(found.id)) {
+      seen.add(found.id);
+      picked.push(found);
+      if (picked.length >= 2) return picked;
+    }
+  }
+
+  const combined = norm(`${userMessage} ${amazonQuery}`);
+  if (!picked.length && !hasToolShoppingIntent(combined) && !amazonQuery.trim()) {
+    return [];
+  }
+
+  const scored = BARBER_TOOL_CATALOG.filter((t) => !seen.has(t.id))
+    .map((tool) => {
+      let score = 0;
+      for (const kw of tool.intentKeywords) {
+        if (combined.includes(kw)) {
+          score += kw.length >= 6 ? 3 : 2;
+        }
+      }
+      if (combined.includes("wahl") && tool.brand.toLowerCase().includes("wahl")) score += 4;
+      if (combined.includes("babyliss") && tool.brand.toLowerCase().includes("babyliss")) score += 4;
+      if (combined.includes("andis") && tool.brand.toLowerCase().includes("andis")) score += 4;
+      return { tool, score };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score);
+
+  for (const item of scored) {
+    picked.push(item.tool);
+    seen.add(item.tool.id);
+    if (picked.length >= 2) break;
+  }
+
+  if (picked.length === 0 && (hasToolShoppingIntent(combined) || amazonQuery.trim())) {
+    picked.push(BARBER_TOOL_CATALOG[0], BARBER_TOOL_CATALOG[1]);
+  }
+
+  return picked.slice(0, 2);
+}
+
+async function enrichToolWithAmazonES(
+  tool: CuratedBarberTool,
+  customQuery?: string
+): Promise<RecommendedProduct> {
+  const base: RecommendedProduct = {
+    id: tool.id,
+    badge: tool.badge,
+    brand: tool.brand,
+    title: tool.title,
+    subtitle: tool.subtitle,
+    asinES: tool.asinES || null,
+    asinUS: tool.asinUS || null,
+    urlES: buildToolUrlES(tool),
+    urlUS: buildToolUrlUS(tool),
+    imageUrl: null,
+    priceDisplay: null,
+    listPriceDisplay: null,
+    savingsPercentage: null,
+    inStock: null,
+    isOutOfStock: null,
+    live: false,
+    fetchedAt: null,
+  };
+
+  try {
+    const nowIso = new Date().toISOString();
+    // 1. Fast check in amazon_products_cache (country = ES, partner_tag = AMAZON_TAG_ES)
+    let cacheQuery = supabase
+      .from("amazon_products_cache")
+      .select(
+        "asin,title,detail_page_url,image_large_url,image_medium_url,price_display,list_price_display,savings_percentage,availability_type,fetched_at"
+      )
+      .eq("country", "ES")
+      .eq("partner_tag", AMAZON_TAG_ES)
+      .gt("expires_at", nowIso);
+
+    if (tool.asinES) {
+      cacheQuery = cacheQuery.eq("asin", tool.asinES);
+    } else if (tool.cacheMatchTerms.length > 0) {
+      for (const term of tool.cacheMatchTerms) {
+        cacheQuery = cacheQuery.ilike("title", `%${term}%`);
+      }
+    }
+
+    const { data: cachedRows } = await cacheQuery.limit(2);
+    const cachedHit = Array.isArray(cachedRows) && cachedRows.length > 0 ? cachedRows[0] : null;
+
+    if (cachedHit && cachedHit.asin) {
+      const avail = String(cachedHit.availability_type || "").toUpperCase();
+      const isOut = avail === "OUT_OF_STOCK" || avail === "UNAVAILABLE";
+      const inStock = !isOut && (avail === "IN_STOCK" || avail === "IN_STOCK_SCARCE" || Boolean(cachedHit.price_display));
+      return {
+        ...base,
+        asinES: cachedHit.asin,
+        urlES: cachedHit.detail_page_url || base.urlES,
+        imageUrl: cachedHit.image_large_url || cachedHit.image_medium_url || null,
+        priceDisplay: cachedHit.price_display || null,
+        listPriceDisplay: cachedHit.list_price_display || null,
+        savingsPercentage:
+          typeof cachedHit.savings_percentage === "number" ? cachedHit.savings_percentage : null,
+        inStock,
+        isOutOfStock: isOut,
+        live: true,
+        fetchedAt: cachedHit.fetched_at || null,
+      };
+    }
+
+    // 2. Live search via amazon-products Edge Function with strict 2200ms timeout
+    if (!SUPABASE_URL) return base;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), AMAZON_PRODUCTS_TIMEOUT_MS);
+    try {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/amazon-products`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "search",
+          country: "ES",
+          partner_tag: AMAZON_TAG_ES,
+          keywords: (customQuery && customQuery.trim()) || tool.queryES,
+          limit: 2,
+        }),
+        signal: controller.signal,
+      });
+      if (!res.ok) return base;
+      const data = await res.json().catch(() => null);
+      const results = Array.isArray(data?.results) ? data.results : [];
+      if (results.length === 0) return base;
+      const liveItem =
+        results.find((it: any) => it?.in_stock && !it?.is_out_of_stock) || results[0];
+      if (!liveItem) return base;
+      return {
+        ...base,
+        asinES: liveItem.asin || base.asinES,
+        urlES: liveItem.detail_page_url || base.urlES,
+        imageUrl: liveItem.image_large_url || liveItem.image_medium_url || null,
+        priceDisplay: liveItem.price_display || null,
+        listPriceDisplay: liveItem.list_price_display || null,
+        savingsPercentage:
+          typeof liveItem.savings_percentage === "number" ? liveItem.savings_percentage : null,
+        inStock: typeof liveItem.in_stock === "boolean" ? liveItem.in_stock : null,
+        isOutOfStock:
+          typeof liveItem.is_out_of_stock === "boolean" ? liveItem.is_out_of_stock : null,
+        live: true,
+        fetchedAt: liveItem.fetched_at || null,
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch {
+    return base;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
 // Handler
 // ---------------------------------------------------------------------------------------------
 Deno.serve(async (req: Request) => {
@@ -524,28 +869,31 @@ Deno.serve(async (req: Request) => {
     const now = limaNow();
     const activeModel = config.ai_model === "gpt-4o-mini" ? "gpt-4o-mini" : "gpt-4o";
 
-    const systemPrompt = `Eres el Asesor IA oficial de GuíaDeBarberías.com (${SITE}), el directorio de las mejores barberías del Perú.
-Tu objetivo: ayudar al visitante a encontrar la barbería ideal (ubicación, precio, horario, estilo) y llevarlo a la ficha de la barbería.
+    const systemPrompt = `Eres el Asesor IA oficial de GuíaDeBarberías.com (${SITE}), el directorio de las mejores barberías del Perú y guía de equipamiento profesional de barbería.
+Tu objetivo: ayudar al visitante a encontrar la barbería ideal (ubicación, precio, horario, estilo) y llevarlo a la ficha de la barbería, o asesorarlo con herramientas de barbería recomendadas en Amazon cuando consulte por máquinas, clippers, trimmers, shavers, tijeras, navajas, capas o cuidado de barba.
 
 REGLAS OBLIGATORIAS:
 1. Antes de recomendar locales, precios u horarios, llama SIEMPRE a la herramienta "buscar_barberias" (o "detalle_barberia"). Recomienda ÚNICAMENTE barberías devueltas por las herramientas. Nunca inventes locales, precios, teléfonos ni horarios.
 2. Los precios son REFERENCIALES: dilo siempre ("precio referencial, confírmalo con el local").
 3. El estado abierto/cerrado se calcula con el horario referencial del directorio: dilo así ("según su horario referencial") y sugiere confirmar en Google Maps o por teléfono antes de ir.
 4. Si el usuario pide "cerca de mí": ${loc ? "el usuario compartió su ubicación, usa usar_ubicacion=true y menciona la distancia aproximada." : "el usuario NO compartió su ubicación; pídele su distrito o que toque el botón 📍 'Usar mi ubicación'."}
-5. Si no sabes la ciudad o distrito, pregúntalo de forma breve (puedes sugerir ciudades disponibles).
-6. Enlaces permitidos SOLO de ${SITE} (fichas, páginas de ciudad ${SITE}/ciudad/<slug>/, ${SITE}/barberias-cerca-de-mi/ y guías del blog). No uses otros dominios.
+5. Si no sabes la ciudad o distrito (cuando busca una barbería), pregúntalo de forma breve (puedes sugerir ciudades disponibles).
+6. Enlaces permitidos SOLO de ${SITE} (fichas, páginas de ciudad ${SITE}/ciudad/<slug>/, ${SITE}/barberias-cerca-de-mi/, ${SITE}/herramientas/ y guías del blog). No inventes otros dominios ni enlaces directos de Amazon dentro del texto (los botones oficiales de Amazon se renderizan automáticamente en las tarjetas de productos).
 7. Para dudas de estilo (qué corte me queda, fades, barba), responde breve y enlaza la guía adecuada:
 ${GUIDES}
-8. Responde en español peruano, cálido y breve (máximo 2 párrafos cortos o una lista de hasta 4 puntos). No repitas en el texto todos los datos de las tarjetas: las tarjetas ya muestran precio, estrellas y estado.
-9. Nunca menciones ni recomiendes a la marca "Vikingo Store".
-${config.custom_instructions ? "10. INSTRUCCIÓN ADICIONAL DEL ADMINISTRADOR: " + config.custom_instructions : ""}
+8. Si el usuario pregunta por máquinas cortapelo, clippers, trimmers, patilleras, shavers, tijeras, cuchillas, navajas shavette, capas, sprays o cuidado de barba para comprar en Amazon, asesóralo como barbero experto (máximo 2 párrafos cortos, sin inventar precios) y selecciona 1 o 2 IDs exactos en "recommended_product_ids" de este catálogo:
+${BARBER_TOOL_CATALOG.map((t) => `- ${t.id}: ${t.title}`).join("\n")}
+Si la consulta es solo sobre barberías y no pide herramientas ni productos, deja "recommended_product_ids" vacío ([]).
+9. Responde en español peruano, cálido y breve (máximo 2 párrafos cortos o una lista de hasta 4 puntos). No repitas en el texto todos los datos de las tarjetas: las tarjetas ya muestran precio, estrellas y estado.
+10. Nunca menciones ni recomiendes a la marca "Vikingo Store".
+${config.custom_instructions ? "11. INSTRUCCIÓN ADICIONAL DEL ADMINISTRADOR: " + config.custom_instructions : ""}
 
 CONTEXTO: hoy es ${now.label} (hora de Lima). El visitante está en ${pageUrl}.
 Ciudades disponibles: ${cities}.
 
 FORMATO FINAL (JSON estricto, sin texto fuera del JSON):
-{"reply": "texto con Markdown", "recommended_slugs": ["slug-exacto", "..."], "suggested_options": ["opción corta 1", "opción corta 2", "opción corta 3"]}
-"recommended_slugs" debe contener solo slugs devueltos por las herramientas (máximo 4) o estar vacío.`;
+{"reply": "texto con Markdown", "recommended_slugs": ["slug-exacto"], "recommended_product_ids": ["id-de-producto-si-aplica"], "amazon_query": "consulta opcional en español si pidió algo específico", "suggested_options": ["opción corta 1", "opción corta 2", "opción corta 3"]}
+"recommended_slugs" debe contener solo slugs devueltos por las herramientas (máximo 4) o estar vacío. "recommended_product_ids" debe contener solo IDs del catálogo anterior (máximo 2) o estar vacío.`;
 
     const messages: any[] = [{ role: "system", content: systemPrompt }];
     for (const h of history) {
@@ -626,6 +974,20 @@ FORMATO FINAL (JSON estricto, sin texto fuera del JSON):
       ? parsed.suggested_options.filter((o: unknown) => typeof o === "string").slice(0, 3)
       : [];
 
+    const modelProductIds: string[] = Array.isArray(parsed.recommended_product_ids)
+      ? parsed.recommended_product_ids.filter((id: unknown) => typeof id === "string").slice(0, 2)
+      : [];
+    const amazonQuery = typeof parsed.amazon_query === "string" ? parsed.amazon_query.trim().slice(0, 120) : "";
+    const selectedTools = selectCuratedTools(modelProductIds, amazonQuery, userMessage);
+    const recommendedProducts: RecommendedProduct[] =
+      selectedTools.length > 0
+        ? await Promise.all(
+            selectedTools.map((tool, idx) =>
+              enrichToolWithAmazonES(tool, idx === 0 && modelProductIds.length === 0 ? amazonQuery : undefined)
+            )
+          )
+        : [];
+
     const totalTokens = promptTokens + completionTokens;
     const costUsd = calculateCostUsd(activeModel, promptTokens, completionTokens);
 
@@ -635,6 +997,7 @@ FORMATO FINAL (JSON estricto, sin texto fuera del JSON):
         role: "assistant",
         content: replyText,
         recommended_barberias: cards.map((c) => ({ slug: c.slug, name: c.name, city: c.city })),
+        recommended_products: recommendedProducts,
         suggested_options: suggestedOptions,
         tool_calls: toolLog,
         model: activeModel,
@@ -680,6 +1043,7 @@ FORMATO FINAL (JSON estricto, sin texto fuera del JSON):
       session_id: sessionId,
       reply: replyText,
       barberias: cards,
+      recommended_products: recommendedProducts,
       suggested_options: suggestedOptions,
     });
   } catch (err: any) {
@@ -689,6 +1053,7 @@ FORMATO FINAL (JSON estricto, sin texto fuera del JSON):
         error: "internal",
         reply: `Tuvimos un inconveniente momentáneo. Puedes buscar barberías por ciudad en [GuíaDeBarberías.com](${SITE}/) mientras lo resolvemos.`,
         barberias: [],
+        recommended_products: [],
         suggested_options: ["Intentar de nuevo"],
       },
       500
