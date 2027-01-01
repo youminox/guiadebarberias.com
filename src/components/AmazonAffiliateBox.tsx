@@ -457,7 +457,7 @@ export default function AmazonAffiliateBox({
   sectionSubtitle = "Herramientas verificadas por barberos con envío internacional y garantía oficial.",
   products,
 }: AmazonAffiliateBoxProps) {
-  const [region, setRegion] = useState<AmazonStoreRegion>("US");
+  const [region, setRegion] = useState<AmazonStoreRegion>("ES");
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
   const [bundle, setBundle] = useState<AmazonCreatorsBundleResponse | null>(null);
   const [variations, setVariations] = useState<AmazonCreatorsVariation[]>([]);

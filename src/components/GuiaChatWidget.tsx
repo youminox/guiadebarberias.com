@@ -188,7 +188,7 @@ export default function GuiaChatWidget() {
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationNote, setLocationNote] = useState("");
-  const [amazonRegion, setAmazonRegion] = useState<AmazonStoreRegion>("US");
+  const [amazonRegion, setAmazonRegion] = useState<AmazonStoreRegion>("ES");
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
